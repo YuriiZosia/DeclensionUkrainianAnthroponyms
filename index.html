@@ -2,165 +2,58 @@
 <html lang="uk">
 <head>
     <meta charset="utf-8">
-    <title>Відмінювання ПІБ (YCsys)</title>
+    <title>Відмінювання ПІБ (YCsys) v3.2</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    
-    <script type="text/javascript" src="https://unpkg.com/shevchenko"></script>
     
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
-        body { background-color: #f8fafc; color: #1e293b; padding: 20px; }
-        .container { max-width: 1400px; margin: 0 auto; }
-        .header { text-align: center; margin-bottom: 30px; }
-        .header h1 { font-size: 2rem; color: #0f172a; margin-bottom: 8px; }
-        .header p { color: #64748b; font-size: 0.95rem; }
-        .actions { display: flex; justify-content: center; margin-bottom: 30px; }
+        body { background-color: #f1f5f9; color: #1e293b; padding: 20px; }
+        .container { max-width: 1500px; margin: 0 auto; }
+        .header { text-align: center; margin-bottom: 25px; }
+        .header h1 { font-size: 1.8rem; color: #0f172a; margin-bottom: 5px; }
+        .header p { color: #64748b; font-size: 0.9rem; }
         
+        .actions { display: flex; justify-content: center; margin-bottom: 25px; }
         .main-btn {
-            background-color: #2563eb; color: white; border: none; padding: 12px 32px;
-            font-size: 1rem; font-weight: 600; border-radius: 8px; cursor: pointer;
-            transition: 0.2s; box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2);
+            background-color: #2563eb; color: white; border: none; padding: 14px 40px;
+            font-size: 1.1rem; font-weight: 600; border-radius: 8px; cursor: pointer;
+            transition: all 0.2s; box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.3);
         }
-        .main-btn:hover { background-color: #1d4ed8; }
-        .main-btn:disabled { background-color: #94a3b8; cursor: not-allowed; }
+        .main-btn:hover { background-color: #1d4ed8; transform: translateY(-1px); }
+        .main-btn:disabled { background-color: #94a3b8; cursor: not-allowed; transform: none; }
 
-        .grid-container { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; background: white; padding: 15px; border-radius: 12px; box-shadow: 0 1px 3px 0 rgba(0,0,0,0.1); }
-        .column { display: flex; flex-direction: column; gap: 10px; }
-        .column-header { text-align: center; font-weight: 600; font-size: 0.9rem; color: #334155; padding-bottom: 8px; border-bottom: 2px solid #e2e8f0; display: flex; flex-direction: column; justify-content: space-between; height: 70px; }
-        .copy-btn { background-color: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; padding: 4px 8px; font-size: 0.8rem; border-radius: 4px; cursor: pointer; transition: 0.2s; margin-top: 8px; }
-        .copy-btn:hover { background-color: #e2e8f0; color: #0f172a; }
+        .grid-container { display: grid; grid-template-columns: repeat(6, 1fr); gap: 15px; }
+        .column { display: flex; flex-direction: column; background: #fff; padding: 12px; border-radius: 10px; border: 1px solid #e2e8f0; }
+        .column-header { text-align: center; margin-bottom: 10px; border-bottom: 1px solid #f1f5f9; padding-bottom: 10px; min-height: 85px; display: flex; flex-direction: column; justify-content: space-between; }
+        .column-title { font-weight: 700; font-size: 0.85rem; color: #334155; text-transform: uppercase; }
         
-        textarea { width: 100%; height: 400px; resize: vertical; padding: 10px; font-size: 0.9rem; line-height: 1.5; border: 1px solid #cbd5e1; border-radius: 6px; background-color: #f8fafc; color: #1e293b; outline: none; }
-        textarea:focus { border-color: #2563eb; background-color: #ffffff; }
-        #pib { background-color: #ffffff; border-color: #94a3b8; }
+        .copy-btn { background-color: #f8fafc; color: #64748b; border: 1px solid #e2e8f0; padding: 6px; font-size: 0.75rem; border-radius: 5px; cursor: pointer; font-weight: 600; }
+        .copy-btn:hover { background-color: #2563eb; color: #fff; border-color: #2563eb; }
         
-        /* Повідомлення про завантаження */
-        #loader { display: none; color: #b91c1c; font-weight: bold; text-align: center; margin-bottom: 15px; }
+        textarea { width: 100%; height: 500px; resize: none; padding: 12px; font-size: 0.85rem; line-height: 1.6; border: 1px solid #f1f5f9; border-radius: 5px; background-color: #fafafa; color: #334155; outline: none; }
+        textarea:focus { border-color: #cbd5e1; background-color: #fff; }
+        #pib { background-color: #fff; border: 1px dashed #cbd5e1; }
     </style>
-    
-    <script type="text/javascript">
-        // Функція копіювання
-        function CopyToClipboard(containerid) {
-            const textarea = document.getElementById(containerid);
-            if (!textarea) return;
-            textarea.select();
-            document.execCommand("copy");
-            window.getSelection().removeAllRanges();
-            
-            const btn = textarea.previousElementSibling.querySelector('.copy-btn');
-            const originalText = btn.innerText;
-            btn.innerText = "Скопійовано!";
-            btn.style.backgroundColor = "#dcfce3";
-            setTimeout(() => {
-                btn.innerText = originalText;
-                btn.style.backgroundColor = "";
-            }, 1000);
-        }
-
-        async function startVse() {
-            const btn = document.getElementById('startBtn');
-            const loader = document.getElementById('loader');
-
-            // Перевірка на локальний запуск і завантаження бібліотеки
-            if (typeof shevchenko === 'undefined') {
-                loader.style.display = 'block';
-                loader.innerHTML = "❌ Бібліотека не знайдена. Якщо ви відкрили файл прямо з комп'ютера (file://), нова версія працювати не буде! Завантажте цей файл на GitHub Pages.";
-                return;
-            } else {
-                loader.style.display = 'none';
-            }
-
-            btn.innerText = "ОБРОБЛЯЮ...";
-            btn.disabled = true;
-
-            const fieldIds = ['pibKogo', 'pibKomy', 'pibKym', 'pibPryKomy', 'pibKly4nyj'];
-            fieldIds.forEach(id => document.getElementById(id).value = "");
-
-            const rawText = document.getElementById('pib').value;
-            const lines = rawText.split('\n').map(line => line.trim()).filter(line => line.length > 0);
-            
-            const results = { kogo: [], komy: [], kym: [], pryKomy: [], kly4nyj: [] };
-
-            for (let i = 0; i < lines.length; i++) {
-                const parts = lines[i].split(/\s+/); 
-                
-                if (parts.length >= 3) {
-                    const anthroponym = {
-                        familyName: parts[0],
-                        givenName: parts[1],
-                        patronymicName: parts[2]
-                    };
-
-                    try {
-                        // V3: Автоматичне визначення статі
-                        let gender = await shevchenko.detectGender(anthroponym);
-                        if (!gender) gender = 'masculine'; // Запобіжник
-
-                        const input = { ...anthroponym, gender };
-
-                        // V3: Асинхронне відмінювання
-                        const genitive = await shevchenko.inGenitive(input);
-                        const dative = await shevchenko.inDative(input);
-                        const ablative = await shevchenko.inAblative(input);
-                        const locative = await shevchenko.inLocative(input);
-                        const vocative = await shevchenko.inVocative(input);
-
-                        // Форматуємо результат
-                        const formatStr = (res) => {
-                            if (!res) return lines[i];
-                            return `${res.familyName || ''} ${res.givenName || ''} ${res.patronymicName || ''}`.trim();
-                        };
-
-                        results.kogo.push(formatStr(genitive));
-                        results.komy.push(formatStr(dative));
-                        results.kym.push(formatStr(ablative));
-                        results.pryKomy.push(formatStr(locative));
-                        results.kly4nyj.push(formatStr(vocative));
-
-                    } catch (error) {
-                        console.error(`Помилка рядка: ${lines[i]}`, error);
-                        // Записуємо оригінал, якщо є помилка
-                        results.kogo.push(lines[i]); results.komy.push(lines[i]); results.kym.push(lines[i]); results.pryKomy.push(lines[i]); results.kly4nyj.push(lines[i]);
-                    }
-                } else {
-                    // Якщо менше 3 слів — залишаємо як є
-                    results.kogo.push(lines[i]); results.komy.push(lines[i]); results.kym.push(lines[i]); results.pryKomy.push(lines[i]); results.kly4nyj.push(lines[i]);
-                }
-            }
-
-            // Вивід на екран
-            document.getElementById('pibKogo').value = results.kogo.join('\n');
-            document.getElementById('pibKomy').value = results.komy.join('\n');
-            document.getElementById('pibKym').value = results.kym.join('\n');
-            document.getElementById('pibPryKomy').value = results.pryKomy.join('\n');
-            document.getElementById('pibKly4nyj').value = results.kly4nyj.join('\n');
-
-            btn.innerText = "ПРОВІДМІНЯТИ";
-            btn.disabled = false;
-        }
-    </script>
 </head>
 
 <body>
     <div class="container">
         <div class="header">
             <h1>Відмінювання українських антропонімів</h1>
-            <p>Версія: 3.2.2 (Автоматичне визначення статі) | Розробка оболонки: YCsys</p>
+            <p>YCsys v3.2 • Модульна обробка • Автоматичне визначення статі</p>
         </div>
 
-        <div id="loader"></div>
-
         <div class="actions">
-            <button id="startBtn" onClick='startVse()' class="main-btn">ПРОВІДМІНЯТИ</button>
+            <button id="startBtn" onclick="startVse()" class="main-btn">ПРОВІДМІНЯТИ СПИСОК</button>
         </div>
 
         <div class="grid-container">
             <div class="column">
                 <div class="column-header">
-                    <span>Називний (хто/що?)</span>
-                    <span style="font-size: 0.75rem; color: #94a3b8; font-weight: normal; margin-top: auto; padding-bottom: 5px;">Вставте список сюди</span>
+                    <div class="column-title">Називний (хто?)</div>
+                    <span style="font-size: 11px; color: #94a3b8;">Вставте список ПІБ сюди</span>
                 </div>
-<textarea id="pib" spellcheck="false">
+                <textarea id="pib" spellcheck="false">
 НИКОЛАЙКО Олександр Борисович
 МАКАРОВ Дмитро Юрійович
 ГНИЛКО Віталій Андрійович
@@ -174,44 +67,113 @@
 
             <div class="column">
                 <div class="column-header">
-                    <span>Родовий (кого/чого?)</span>
-                    <button class="copy-btn" onClick="CopyToClipboard('pibKogo')">Скопіювати</button>
+                    <div class="column-title">Родовий (кого?)</div>
+                    <button class="copy-btn" onclick="copy('pibKogo')">СКОПІЮВАТИ</button>
                 </div>
                 <textarea id="pibKogo" readonly spellcheck="false"></textarea>
             </div>
 
             <div class="column">
                 <div class="column-header">
-                    <span>Давальний (кому/чому?)</span>
-                    <button class="copy-btn" onClick="CopyToClipboard('pibKomy')">Скопіювати</button>
+                    <div class="column-title">Давальний (кому?)</div>
+                    <button class="copy-btn" onclick="copy('pibKomy')">СКОПІЮВАТИ</button>
                 </div>
                 <textarea id="pibKomy" readonly spellcheck="false"></textarea>
             </div>
 
             <div class="column">
                 <div class="column-header">
-                    <span>Орудний (ким/чим?)</span>
-                    <button class="copy-btn" onClick="CopyToClipboard('pibKym')">Скопіювати</button>
+                    <div class="column-title">Орудний (ким?)</div>
+                    <button class="copy-btn" onclick="copy('pibKym')">СКОПІЮВАТИ</button>
                 </div>
                 <textarea id="pibKym" readonly spellcheck="false"></textarea>
             </div>
 
             <div class="column">
                 <div class="column-header">
-                    <span>Місцевий (на/у кому/чому?)</span>
-                    <button class="copy-btn" onClick="CopyToClipboard('pibPryKomy')">Скопіювати</button>
+                    <div class="column-title">Місцевий (при кому?)</div>
+                    <button class="copy-btn" onclick="copy('pibPryKomy')">СКОПІЮВАТИ</button>
                 </div>
                 <textarea id="pibPryKomy" readonly spellcheck="false"></textarea>
             </div>
 
             <div class="column">
                 <div class="column-header">
-                    <span>Кличний</span>
-                    <button class="copy-btn" onClick="CopyToClipboard('pibKly4nyj')">Скопіювати</button>
+                    <div class="column-title">Кличний</div>
+                    <button class="copy-btn" onclick="copy('pibKly4nyj')">СКОПІЮВАТИ</button>
                 </div>
                 <textarea id="pibKly4nyj" readonly spellcheck="false"></textarea>
             </div>
         </div>
     </div>
+
+    <script type="module">
+        // Імпорт останньої стабільної версії через esm.run
+        import * as shevchenko from 'https://esm.run/shevchenko';
+
+        // Робимо функції доступними в глобальному вікні для кнопок
+        window.copy = function(id) {
+            const el = document.getElementById(id);
+            el.select();
+            document.execCommand('copy');
+            const btn = el.parentElement.querySelector('.copy-btn');
+            const txt = btn.innerText;
+            btn.innerText = "ГОТОВО ✅";
+            setTimeout(() => btn.innerText = txt, 1000);
+        };
+
+        window.startVse = async function() {
+            const btn = document.getElementById('startBtn');
+            btn.disabled = true;
+            btn.innerText = "ОБРОБКА...";
+
+            const ids = ['pibKogo', 'pibKomy', 'pibKym', 'pibPryKomy', 'pibKly4nyj'];
+            ids.forEach(id => document.getElementById(id).value = "");
+
+            const lines = document.getElementById('pib').value.split('\n').map(l => l.trim()).filter(l => l);
+            const resMap = { kogo: [], komy: [], kym: [], pryKomy: [], kly4nyj: [] };
+
+            for (let line of lines) {
+                const p = line.split(/\s+/);
+                if (p.length >= 3) {
+                    const person = { familyName: p[0], givenName: p[1], patronymicName: p[2] };
+                    try {
+                        let g = await shevchenko.detectGender(person);
+                        if (!g) g = 'masculine';
+                        const input = { ...person, gender: g };
+
+                        const [gen, dat, abl, loc, voc] = await Promise.all([
+                            shevchenko.inGenitive(input), shevchenko.inDative(input), shevchenko.inAblative(input),
+                            shevchenko.inLocative(input), shevchenko.inVocative(input)
+                        ]);
+
+                        const f = (r) => `${r.familyName} ${r.givenName} ${r.patronymicName}`;
+                        resMap.kogo.push(f(gen));
+                        resMap.komy.push(f(dat));
+                        resMap.kym.push(f(abl));
+                        resMap.pryKomy.push(f(loc));
+                        resMap.kly4nyj.push(f(voc));
+                    } catch (e) {
+                        pushOriginal(resMap, line);
+                    }
+                } else {
+                    pushOriginal(resMap, line);
+                }
+            }
+
+            document.getElementById('pibKogo').value = resMap.kogo.join('\n');
+            document.getElementById('pibKomy').value = resMap.komy.join('\n');
+            document.getElementById('pibKym').value = resMap.kym.join('\n');
+            document.getElementById('pibPryKomy').value = resMap.pryKomy.join('\n');
+            document.getElementById('pibKly4nyj').value = resMap.kly4nyj.join('\n');
+
+            btn.disabled = false;
+            btn.innerText = "ПРОВІДМІНЯТИ СПИСОК";
+        };
+
+        function pushOriginal(map, line) {
+            map.kogo.push(line); map.komy.push(line); map.kym.push(line); map.pryKomy.push(line); map.kly4nyj.push(line);
+        }
+    </script>
 </body>
 </html>
