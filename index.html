@@ -1,465 +1,338 @@
+<!DOCTYPE html>
 <html>
-<head><meta charset="utf-8">
-<title>Відмінювання українських антропонімів</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="msapplication-TileColor" content="#ffffff">
-<meta name="theme-color" content="#ffffff">
-<script type="text/javascript" src="shevchenko.min.js"></script>
-<script  type="text/javascript">
-		function CopyToClipboard(containerid) {
-		    if (window.getSelection) {
-		        if (window.getSelection().empty) { // Chrome
-		            window.getSelection().empty();
-		        } else if (window.getSelection().removeAllRanges) { // Firefox
-		            window.getSelection().removeAllRanges();
-		        }
-		    } else if (document.selection) { // IE?
-		        document.selection.empty();
-		    }
+<head>
+    <meta charset="utf-8">
+    <title>Відмінювання українських антропонімів</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="msapplication-TileColor" content="#ffffff">
+    <meta name="theme-color" content="#ffffff">
+    <script type="text/javascript" src="shevchenko.min.js"></script>
+    
+    <script type="text/javascript">
+        // Оптимізована функція копіювання
+        function CopyToClipboard(containerid) {
+            const textarea = document.getElementById(containerid);
+            if (!textarea) return;
+            textarea.select();
+            document.execCommand("copy");
+            window.getSelection().removeAllRanges(); // Знімаємо виділення після копіювання
+        }
 
-		    if (document.selection) {
-		        var range = document.body.createTextRange();
-		        range.moveToElementText(document.getElementById(containerid));
-		        range.select().createTextRange();
-		        document.execCommand("copy");
-		    } else if (window.getSelection) {
-		        var range = document.createRange();
-		        range.selectNode(document.getElementById(containerid));
-		        window.getSelection().addRange(range);
-		        document.execCommand("copy");
-		    }
-		}
+        function startVse() {
+            // Очищення всіх полів
+            const fieldIds = ['pibKogo', 'pibKomy', 'pibKym', 'pibPryKomy', 'pibKly4nyj'];
+            fieldIds.forEach(id => {
+                document.getElementById(id).value = "";
+            });
 
-		function startVse(){
-			document.getElementById('pibKomy').value = "";
-			document.getElementById('pibKogo').value = "";
-			document.getElementById('pibKym').value = "";
-			document.getElementById('pibPryKomy').value = "";
-			document.getElementById('pibKly4nyj').value = "";
-			startVidminkiv("Родовий");
-			startVidminkiv("Давальний");
-			startVidminkiv("Орудний");
-			startVidminkiv("Місцевий");
-			startVidminkiv("Кличний");
-		}
-		function startVidminkiv(typVidminky){
-			var mas = document.getElementById('pib').value.split(String.fromCharCode(10));
-			//var gender_mas = document.getElementsByName('gender');
-				 if(document.getElementById('gender').checked) {
-			 		gender_type = "male";
-			 	} else {gender_type = "female";}
-			 	//if(document.getElementById('female').checked) {
-			 		//gender_type = document.getElementById('female').value;
-			 	//}
-      //alert('Выбран '+gender_type+' radiobutton');
-			for(var i=0;i<mas.length;i++){
-				var masdd = mas[i].split(' ');
-				anthroponym={
-					gender: gender_type, // female
-					lastName: masdd[0],		// прізвище
-					firstName: masdd[1],	// ім'я
-					middleName: masdd[2]	// по батькові
-					};
-				if (typVidminky == "Родовий") {
-					result = shevchenko.inAccusative(anthroponym);
-					var gotove = result["lastName"]+" "+result["firstName"]+" "+result["middleName"]+"\n";
-					document.getElementById('pibKogo').value += gotove
-				}
-				if (typVidminky == "Давальний") {
-					result = shevchenko.inDative(anthroponym);
-					var gotove = result["lastName"]+" "+result["firstName"]+" "+result["middleName"]+"\n";
-					document.getElementById('pibKomy').value += gotove
-				}
-				if (typVidminky == "Орудний") {
-					result = shevchenko.inAblative(anthroponym);
-					var gotove = result["lastName"]+" "+result["firstName"]+" "+result["middleName"]+"\n";
-					document.getElementById('pibKym').value += gotove
-				}
-				if (typVidminky == "Місцевий") {
-					result = shevchenko.inLocative(anthroponym);
-					var gotove = result["lastName"]+" "+result["firstName"]+" "+result["middleName"]+"\n";
-					document.getElementById('pibPryKomy').value += gotove
-				}
-				if (typVidminky == "Кличний") {
-					result = shevchenko.inVocative(anthroponym);
-					var gotove = result["lastName"]+" "+result["firstName"]+" "+result["middleName"]+"\n";
-					document.getElementById('pibKly4nyj').value += gotove
-				}
-			}
-		}
-</script>
-<style>
-	.checkbox-wrapper-55 input[type="checkbox"] {
-		visibility: hidden;
-		display: none;
-	}
+            // Отримання та підготовка даних
+            const rawText = document.getElementById('pib').value;
+            // Розбиваємо на рядки, обрізаємо пробіли з країв і відкидаємо порожні рядки
+            const lines = rawText.split('\n').map(line => line.trim()).filter(line => line.length > 0);
+            
+            const isMale = document.getElementById('gender').checked;
+            const genderType = isMale ? "male" : "female";
 
-	.checkbox-wrapper-55 *,
-	.checkbox-wrapper-55 ::after,
-	.checkbox-wrapper-55 ::before {
-		box-sizing: border-box;
-	}
+            // Створюємо об'єкти для накопичення результатів (щоб уникнути зайвого абзацу в кінці)
+            const results = {
+                kogo: [],
+                komy: [],
+                kym: [],
+                pryKomy: [],
+                kly4nyj: []
+            };
 
-	.checkbox-wrapper-55 .rocker {
-		display: inline-block;
-		position: relative;
-		/*
-		SIZE OF SWITCH
-		==============
-		All sizes are in em - therefore
-		changing the font-size here
-		will change the size of the switch.
-		See .rocker-small below as example.
-		*/
-		font-size: 2em;
-		font-weight: bold;
-		text-align: center;
-		text-transform: uppercase;
-		color: #888;
-		width: 16em;
-		height: 5em;
-		overflow: hidden;
-		border-bottom: 0.5em solid #eee;
-	}
+            // Обробка списку за один прохід
+            lines.forEach(line => {
+                const parts = line.split(/\s+/); 
+                
+                if (parts.length >= 3) {
+                    const anthroponym = {
+                        gender: genderType,
+                        lastName: parts[0],
+                        firstName: parts[1],
+                        middleName: parts[2]
+                    };
 
-	.checkbox-wrapper-55 .rocker-small {
-		font-size: 1.05em;
-	}
+                    // Генеруємо всі відмінки
+                    const genitive = shevchenko.inGenitive(anthroponym);   // Родовий
+                    const dative = shevchenko.inDative(anthroponym);       // Давальний
+                    const ablative = shevchenko.inAblative(anthroponym);   // Орудний
+                    const locative = shevchenko.inLocative(anthroponym);   // Місцевий
+                    const vocative = shevchenko.inVocative(anthroponym);   // Кличний
 
-	.checkbox-wrapper-55 .rocker::before {
-		content: "";
-		position: absolute;
-		top: 0.5em;
-		left: 0;
-		right: 0;
-		bottom: 0;
-		background-color: #999;
-		border: 0.5em solid #eee;
-		border-bottom: 0;
-	}
+                    // Форматуємо без \n на кінці
+                    const formatStr = (res) => `${res.lastName} ${res.firstName} ${res.middleName}`;
 
-	.checkbox-wrapper-55 .switch-left,
-	.checkbox-wrapper-55 .switch-right {
-		cursor: pointer;
-		position: absolute;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		height: 2.5em;
-		width: 7em;
-		transition: 0.2s;
-		user-select: none;
-	}
+                    // Накопичуємо у масиви
+                    results.kogo.push(formatStr(genitive));
+                    results.komy.push(formatStr(dative));
+                    results.kym.push(formatStr(ablative));
+                    results.pryKomy.push(formatStr(locative));
+                    results.kly4nyj.push(formatStr(vocative));
+                }
+            });
 
-	.checkbox-wrapper-55 .switch-left {
-		height: 2.4em;
-		width: 7.75em;
-		left: 0.85em;
-		bottom: 1.0em;
-		background-color: #ddd;
-		transform: rotate(15deg) skewX(15deg);
-	}
+            // Записуємо результати, об'єднуючи їх через перенесення рядка
+            document.getElementById('pibKogo').value = results.kogo.join('\n');
+            document.getElementById('pibKomy').value = results.komy.join('\n');
+            document.getElementById('pibKym').value = results.kym.join('\n');
+            document.getElementById('pibPryKomy').value = results.pryKomy.join('\n');
+            document.getElementById('pibKly4nyj').value = results.kly4nyj.join('\n');
+        }
+    </script>
 
-	.checkbox-wrapper-55 .switch-right {
-		right: 0.5em;
-		bottom: 0;
-		background-color: #bd5757;
-		color: #fff;
-	}
+    <style>
+        * { box-sizing: border-box; }
+        
+        .checkbox-wrapper-55 input[type="checkbox"] {
+            visibility: hidden;
+            display: none;
+        }
 
-	.checkbox-wrapper-55 .switch-left::before,
-	.checkbox-wrapper-55 .switch-right::before {
-		content: "";
-		position: absolute;
-		width: 0.4em;
-		height: 2.45em;
-		bottom: -0.45em;
-		background-color: #ccc;
-		transform: skewY(-65deg);
-	}
+        .checkbox-wrapper-55 .rocker {
+            display: inline-block;
+            position: relative;
+            font-size: 2em;
+            font-weight: bold;
+            text-align: center;
+            text-transform: uppercase;
+            color: #888;
+            width: 16em;
+            height: 5em;
+            overflow: hidden;
+            border-bottom: 0.5em solid #eee;
+        }
 
-	.checkbox-wrapper-55 .switch-left::before {
-		left: -0.4em;
-	}
+        .checkbox-wrapper-55 .rocker-small {
+            font-size: 1.05em;
+        }
 
-	.checkbox-wrapper-55 .switch-right::before {
-		right: -0.375em;
-		background-color: transparent;
-		transform: skewY(65deg);
-	}
+        .checkbox-wrapper-55 .rocker::before {
+            content: "";
+            position: absolute;
+            top: 0.5em;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #999;
+            border: 0.5em solid #eee;
+            border-bottom: 0;
+        }
 
-	.checkbox-wrapper-55 input:checked + .switch-left {
-		background-color: #0084d0;
-		color: #fff;
-		bottom: 0px;
-		left: 0.5em;
-		height: 2.5em;
-		width: 8em;
-		transform: rotate(0deg) skewX(0deg);
-	}
+        .checkbox-wrapper-55 .switch-left,
+        .checkbox-wrapper-55 .switch-right {
+            cursor: pointer;
+            position: absolute;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 2.5em;
+            width: 7em;
+            transition: 0.2s;
+            user-select: none;
+        }
 
-	.checkbox-wrapper-55 input:checked + .switch-left::before {
-		background-color: transparent;
-		width: 6.0833em;
-	}
+        .checkbox-wrapper-55 .switch-left {
+            height: 2.4em;
+            width: 7.75em;
+            left: 0.85em;
+            bottom: 1.0em;
+            background-color: #ddd;
+            transform: rotate(15deg) skewX(15deg);
+        }
 
-	.checkbox-wrapper-55 input:checked + .switch-left + .switch-right {
-		background-color: #ddd;
-		color: #888;
-		bottom: 1.0em;
-		right: 0.8em;
-		height: 2.4em;
-		width: 6.75em;
-		transform: rotate(-15deg) skewX(-15deg);
-	}
+        .checkbox-wrapper-55 .switch-right {
+            right: 0.5em;
+            bottom: 0;
+            background-color: #bd5757;
+            color: #fff;
+        }
 
-	.checkbox-wrapper-55 input:checked + .switch-left + .switch-right::before {
-		background-color: #ccc;
-	}
+        .checkbox-wrapper-55 .switch-left::before,
+        .checkbox-wrapper-55 .switch-right::before {
+            content: "";
+            position: absolute;
+            width: 0.4em;
+            height: 2.45em;
+            bottom: -0.45em;
+            background-color: #ccc;
+            transform: skewY(-65deg);
+        }
 
-	/* Keyboard Users */
-	.checkbox-wrapper-55 input:focus + .switch-left {
-		color: #333;
-	}
+        .checkbox-wrapper-55 .switch-left::before { left: -0.4em; }
+        .checkbox-wrapper-55 .switch-right::before {
+            right: -0.375em;
+            background-color: transparent;
+            transform: skewY(65deg);
+        }
 
-	.checkbox-wrapper-55 input:checked:focus + .switch-left {
-		color: #fff;
-	}
+        .checkbox-wrapper-55 input:checked + .switch-left {
+            background-color: #0084d0;
+            color: #fff;
+            bottom: 0px;
+            left: 0.5em;
+            height: 2.5em;
+            width: 8em;
+            transform: rotate(0deg) skewX(0deg);
+        }
 
-	.checkbox-wrapper-55 input:focus + .switch-left + .switch-right {
-		color: #fff;
-	}
+        .checkbox-wrapper-55 input:checked + .switch-left::before {
+            background-color: transparent;
+            width: 6.0833em;
+        }
 
-	.checkbox-wrapper-55 input:checked:focus + .switch-left + .switch-right {
-		color: #333;
-	}
-.form-group {
-	font-size: 28px;
-  margin-bottom: $form-group-margin-bottom;
-}
-.mr-2, {
-    margin-right: 0.5rem!important;
-}
-label {
-    display: inline-block;
-    margin-bottom: 0.5rem;
-}
-*, ::after, ::before {
-    box-sizing: border-box;
-}
+        .checkbox-wrapper-55 input:checked + .switch-left + .switch-right {
+            background-color: #ddd;
+            color: #888;
+            bottom: 1.0em;
+            right: 0.8em;
+            height: 2.4em;
+            width: 6.75em;
+            transform: rotate(-15deg) skewX(-15deg);
+        }
 
-label {
-    cursor: default;
-}
-div.comicGreen {
-  font-family: "Comic Sans MS", cursive, sans-serif;
-  border: 2px solid #4F7849;
-  background-color: #EEEEEE;
-  width: 100%;
-  text-align: center;
-  border-collapse: collapse;
-}
-.divTable.comicGreen .divTableCell, .divTable.comicGreen .divTableHead {
-  border: 1px solid #4F7849;
-  padding: 3px 2px;
-}
-.divTable.comicGreen .divTableBody .divTableCell {
-  font-size: 19px;
-  font-weight: bold;
-  color: #4F7849;
-}
-.divTable.comicGreen .divTableHeading {
-  background: #4F7849;
-  background: -moz-linear-gradient(top, #7b9a76 0%, #60855b 66%, #4F7849 100%);
-  background: -webkit-linear-gradient(top, #7b9a76 0%, #60855b 66%, #4F7849 100%);
-  background: linear-gradient(to bottom, #7b9a76 0%, #60855b 66%, #4F7849 100%);
-  border-bottom: 1px solid #444444;
-}
-.divTable.comicGreen .divTableHeading .divTableHead {
-  font-size: 26px;
-  font-weight: bold;
-  color: #FFFFFF;
-  text-align: center;
-  border-left: 2px solid #D0E4F5;
-}
-.divTable.comicGreen .divTableHeading .divTableHead:first-child {
-  border-left: none;
-}
+        .checkbox-wrapper-55 input:checked + .switch-left + .switch-right::before { background-color: #ccc; }
+        .checkbox-wrapper-55 input:focus + .switch-left { color: #333; }
+        .checkbox-wrapper-55 input:checked:focus + .switch-left { color: #fff; }
+        .checkbox-wrapper-55 input:focus + .switch-left + .switch-right { color: #fff; }
+        .checkbox-wrapper-55 input:checked:focus + .switch-left + .switch-right { color: #333; }
 
-.po_centry{
-	margin-left: auto;
-    margin-right: auto;
-}
+        div.comicGreen {
+            font-family: "Comic Sans MS", cursive, sans-serif;
+            border: 2px solid #4F7849;
+            background-color: #EEEEEE;
+            width: 100%;
+            text-align: center;
+            border-collapse: collapse;
+        }
+        
+        .divTable.comicGreen .divTableCell, .divTable.comicGreen .divTableHead {
+            border: 1px solid #4F7849;
+            padding: 3px 2px;
+        }
+        
+        .divTable.comicGreen .divTableBody .divTableCell {
+            font-size: 19px;
+            font-weight: bold;
+            color: #4F7849;
+        }
+        
+        .divTable.comicGreen .divTableHeading {
+            background: linear-gradient(to bottom, #7b9a76 0%, #60855b 66%, #4F7849 100%);
+            border-bottom: 1px solid #444444;
+        }
+        
+        .divTable.comicGreen .divTableHeading .divTableHead {
+            font-size: 26px;
+            font-weight: bold;
+            color: #FFFFFF;
+            text-align: center;
+            border-left: 2px solid #D0E4F5;
+        }
+        
+        .divTable.comicGreen .divTableHeading .divTableHead:first-child { border-left: none; }
 
-.comicGreen .tableFootStyle {
-  font-size: 21px;
-}
-/* DivTable.com */
-.divTable{ display: table; }
-.divTableRow { display: table-row; }
-.row {
-	width: 100%;
-	
-	text-align: center;
-	margin-left: auto;
-    margin-right: auto;
-}
-.divTableHeading { display: table-header-group;}
-.divTableCell, .divTableHead { display: table-cell;}
-.divTableHeading { display: table-header-group;}
-.divTableFoot { display: table-footer-group;}
-.divTableBody { display: table-row-group;}
+        .po_centry { margin-left: auto; margin-right: auto; }
 
-.button-49,
-.button-49:after {
-  width: 150px;
-  height: 56px;
-  line-height: 58px;
-  font-size: 20px;
-  font-family: 'Bebas Neue', sans-serif;
-  background: linear-gradient(45deg, transparent 5%, #FF013C 5%);
-  border: 0;
-  color: #fff;
-  letter-spacing: 3px;
-  box-shadow: 6px 0px 0px #00E6F6;
-  outline: transparent;
-  position: relative;
-  user-select: none;
-  -webkit-user-select: none;
-  touch-action: manipulation;
-}
+        .divTable { display: table; }
+        .divTableRow { display: table-row; }
+        .row {
+            width: 100%;
+            text-align: center;
+            margin-left: auto;
+            margin-right: auto;
+            margin-bottom: 20px;
+        }
+        .divTableHeading { display: table-header-group; }
+        .divTableCell, .divTableHead { display: table-cell; }
+        .divTableBody { display: table-row-group; }
 
-.button-49:after {
-  --slice-0: inset(50% 50% 50% 50%);
-  --slice-1: inset(80% -6px 0 0);
-  --slice-2: inset(50% -6px 30% 0);
-  --slice-3: inset(10% -6px 85% 0);
-  --slice-4: inset(40% -6px 43% 0);
-  --slice-5: inset(80% -6px 5% 0);
-  
-  content: 'Скопіювати в буфер';
-  display: block;
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: linear-gradient(45deg, transparent 3%, #00E6F6 3%, #00E6F6 5%, #FF013C 5%);
-  text-shadow: -3px -3px 0px #F8F005, 3px 3px 0px #00E6F6;
-  clip-path: var(--slice-0);
-}
+        /* Нові акуратні кнопки копіювання */
+        .copy-btn {
+            background-color: #4F7849;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            padding: 8px 16px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            margin-top: 5px;
+        }
 
-.button-49:hover:after {
-  animation: 1s glitch;
-  animation-timing-function: steps(2, end);
-}
+        .copy-btn:hover { background-color: #60855b; }
 
-@keyframes glitch {
-  0% {
-    clip-path: var(--slice-1);
-    transform: translate(-20px, -10px);
-  }
-  10% {
-    clip-path: var(--slice-3);
-    transform: translate(10px, 10px);
-  }
-  20% {
-    clip-path: var(--slice-1);
-    transform: translate(-10px, 10px);
-  }
-  30% {
-    clip-path: var(--slice-3);
-    transform: translate(0px, 5px);
-  }
-  40% {
-    clip-path: var(--slice-2);
-    transform: translate(-5px, 0px);
-  }
-  50% {
-    clip-path: var(--slice-3);
-    transform: translate(5px, 0px);
-  }
-  60% {
-    clip-path: var(--slice-4);
-    transform: translate(5px, 10px);
-  }
-  70% {
-    clip-path: var(--slice-2);
-    transform: translate(-10px, 10px);
-  }
-  80% {
-    clip-path: var(--slice-5);
-    transform: translate(20px, -10px);
-  }
-  90% {
-    clip-path: var(--slice-1);
-    transform: translate(-10px, 0px);
-  }
-  100% {
-    clip-path: var(--slice-1);
-    transform: translate(0);
-  }
-}
-</style>
-
+        .copy-btn:active {
+            transform: translateY(1px);
+            box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+        }
+        
+        .main-btn {
+            display: inline-block;
+            margin-bottom: 10px;
+            text-decoration: none;
+            transition: all 0.16s ease 0s;
+            border: 2px solid rgb(23, 23, 23);
+            cursor: pointer;
+            background-color: rgb(23, 23, 23);
+            color: rgb(255, 255, 255);
+            padding: 13px 28px;
+            text-transform: uppercase;
+            font-weight: 600;
+            font-size: 18px;
+            letter-spacing: 3px;
+        }
+        
+        .main-btn:hover {
+            background-color: #ff8733;
+            border-color: #ff8733;
+            color: #ffffff;
+        }
+    </style>
 </head>
-<!--
-API
-shevchenko.inNominative // Провідміняти в називному відмінку
-shevchenko.inGenitive	// Провідміняти в родовому відмінку
-shevchenko.inDative		// Провідміняти в давальному відмінку
-shevchenko.inAccusative // Провідміняти в знахідному відмінку
-shevchenko.inAblative   // Провідміняти в орудному відмінку
-shevchenko.inLocative   // Провідміняти в місцевому відмінку
-shevchenko.inVocative   // Провідміняти в кличному відмінку
 
-Граматичний відмінок		Прізвище	Ім'я	По батькові	
-Називний (хто/що?)			Пашко		Іван	Васильович	
-Родовий (кого/чого?)		Пашка		Івана	Васильовича	
-Давальний (кому/чому?)		Пашку		Івану	Васильовичу	
-Знахідний (кого/що?)		Пашка		Івана	Васильовича	
-Орудний (ким/чим?)			Пашком		Іваном	Васильовичем	
-Місцевий (при кому/чому?)	Пашкові	Іванові	Васильовичу	
-Кличний						Пашку	Іване	Васильовичу
--->
 <body>
-<div class="row">
-	<div class="column full center">
-		<h1  style="margin-bottom: 5px;font-size: 40px;">Відмінювання українських антропонімів</h1>
-		<p style="margin-top:20; font-size: 18px">@author <b>Юрій Зося</b> html+javascript+css YuraZosia@gmail.com</p>
-		<p style="margin-top:20; font-size: 18px">@author <b>Oleksandr Tolochko</b> shevchenko.js tooleks@gmail.com</p>
-	</div>
-</div>
-<div class="row">
-	<div class="checkbox-wrapper-55">
-	  <label class="rocker rocker-small">
-	    <input id="gender" type="checkbox" checked>
-	    <span class="switch-left">Чоловічий</span>
-	    <span class="switch-right">Жіночий</span>
-	  </label>
-	</div>
+    <div class="row">
+        <div class="column full center">
+            <h1 style="margin-bottom: 5px; font-size: 40px;">Відмінювання українських антропонімів</h1>
+            <p style="margin-top:20px; font-size: 18px">@author <b>Юрій Зося</b> html+javascript+css YuraZosia@gmail.com</p>
+            <p style="margin-top:20px; font-size: 18px">@author <b>Oleksandr Tolochko</b> shevchenko.js tooleks@gmail.com</p>
+        </div>
+    </div>
 
-		<div class="column full center">
-		<a id="start" href="#" onClick='startVse()' class="edit" style="display: inline-block;margin-bottom: 10px; text-decoration: none; transition: all 0.16s ease 0s; border-style: solid; cursor: pointer; background-color: rgb(23, 23, 23); color: rgb(255, 255, 255); border-color: rgb(23, 23, 23); border-width: 2px; border-radius: 0px; padding: 13px 28px; line-height: 21px; text-transform: uppercase; font-weight: 600; font-size: 18px; letter-spacing: 3px;" data-hover-color="#ffffff" data-hover-bordercolor="#ff8733" onmouseover="this.setAttribute('data-style',this.style.cssText);if(this.getAttribute('data-hover-bordercolor')) this.style.borderColor=this.getAttribute('data-hover-bordercolor');if(this.getAttribute('data-hover-bgcolor')) this.style.backgroundColor=this.getAttribute('data-hover-bgcolor');if(this.getAttribute('data-hover-color')) this.style.color=this.getAttribute('data-hover-color');" onmouseout="this.setAttribute('style',this.getAttribute('data-style'));this.removeAttribute('data-style')" data-hover-bgcolor="#ff8733">ПРОВІДМІНЯТИ</a>
-		
-	</div>
-</div>
-<div class="po_centry">
-<div class="divTable comicGreen">
-<div class="divTableHeading">
-<div class="divTableRow">
-<div class="divTableHead">Називний (хто/що?)</div>
-<div class="divTableHead"><p>Родовий</p><p><button class="button-49" role="button" onClick="CopyToClipboard('pibKogo')">Скопіювати</button></p></div>
-<div class="divTableHead"><p>Давальний</p><p><button class="button-49" role="button" onClick="CopyToClipboard('pibKomy')">Скопіювати</button></p></div>
-<div class="divTableHead"><p>Орудний</p><p><button class="button-49" role="button" onClick="CopyToClipboard('pibKym')">Скопіювати</button></p></div>
-<div class="divTableHead"><p>Місцевий</p><p><button class="button-49" role="button" onClick="CopyToClipboard('pibPryKomy')">Скопіювати</button></p></div>
-<div class="divTableHead"><p>Кличний</p><p><button class="button-49" role="button" onClick="CopyToClipboard('pibKly4nyj')">Скопіювати</button></p></div>
-</div>
-</div>
-<div class="divTableBody">
-<div class="divTableRow">
-<div class="divTableCell">
-<textarea id="pib" name="Text1" class="po_centry" style="display: block" cols="37" rows="18">
+    <div class="row">
+        <div class="checkbox-wrapper-55" style="margin-bottom: 20px;">
+            <label class="rocker rocker-small">
+                <input id="gender" type="checkbox" checked>
+                <span class="switch-left">Чоловічий</span>
+                <span class="switch-right">Жіночий</span>
+            </label>
+        </div>
+
+        <div class="column full center">
+            <a id="start" onClick='startVse()' class="main-btn">ПРОВІДМІНЯТИ</a>
+        </div>
+    </div>
+
+    <div class="po_centry">
+        <div class="divTable comicGreen">
+            <div class="divTableHeading">
+                <div class="divTableRow">
+                    <div class="divTableHead">Називний (хто/що?)</div>
+                    <div class="divTableHead"><p>Родовий</p><p><button class="copy-btn" onClick="CopyToClipboard('pibKogo')">Скопіювати</button></p></div>
+                    <div class="divTableHead"><p>Давальний</p><p><button class="copy-btn" onClick="CopyToClipboard('pibKomy')">Скопіювати</button></p></div>
+                    <div class="divTableHead"><p>Орудний</p><p><button class="copy-btn" onClick="CopyToClipboard('pibKym')">Скопіювати</button></p></div>
+                    <div class="divTableHead"><p>Місцевий</p><p><button class="copy-btn" onClick="CopyToClipboard('pibPryKomy')">Скопіювати</button></p></div>
+                    <div class="divTableHead"><p>Кличний</p><p><button class="copy-btn" onClick="CopyToClipboard('pibKly4nyj')">Скопіювати</button></p></div>
+                </div>
+            </div>
+            <div class="divTableBody">
+                <div class="divTableRow">
+                    <div class="divTableCell">
+<textarea id="pib" class="po_centry" style="display: block; resize: vertical;" cols="37" rows="18">
 НИКОЛАЙКО Олександр Борисович
 МАКАРОВ Дмитро Юрійович
 ГНИЛКО Віталій Андрійович
@@ -467,28 +340,26 @@ shevchenko.inVocative   // Провідміняти в кличному відм
 МАЦЮК Іван Танасійович
 КУКУЛ Андрій Іванович
 МАКСЕМЧУК Сергій Володимирович
-НЕСТЕРЕНКО Валентин Юрійович</textarea>	
-</div>
-<div class="divTableCell">
-<textarea id="pibKogo" name="Text2" class="po_centry" style="display: block" cols="37" rows="18"></textarea>
-</div>
-<!-- Давальний -->
-<div class="divTableCell">
-	<textarea id="pibKomy" name="Text3" class="po_centry" style="display: block" cols="37" rows="18"></textarea>
-</div>
-<!-- Давальний кінець -->
-<div class="divTableCell">
-	<textarea id="pibKym" name="Text4" class="po_centry" style="display: block" cols="37" rows="18"></textarea>
-</div>
-<div class="divTableCell">
-	<textarea id="pibPryKomy" name="Text5" class="po_centry" style="display: block" cols="37" rows="18"></textarea>
-</div>
-<div class="divTableCell">
-	<textarea id="pibKly4nyj" name="Text6" class="po_centry" style="display: block" cols="37" rows="18"></textarea>
-</div>
-</div>
-</div>
-</div>
-</div>
+НЕСТЕРЕНКО Валентин Юрійович</textarea> 
+                    </div>
+                    <div class="divTableCell">
+                        <textarea id="pibKogo" class="po_centry" style="display: block; resize: vertical;" cols="37" rows="18"></textarea>
+                    </div>
+                    <div class="divTableCell">
+                        <textarea id="pibKomy" class="po_centry" style="display: block; resize: vertical;" cols="37" rows="18"></textarea>
+                    </div>
+                    <div class="divTableCell">
+                        <textarea id="pibKym" class="po_centry" style="display: block; resize: vertical;" cols="37" rows="18"></textarea>
+                    </div>
+                    <div class="divTableCell">
+                        <textarea id="pibPryKomy" class="po_centry" style="display: block; resize: vertical;" cols="37" rows="18"></textarea>
+                    </div>
+                    <div class="divTableCell">
+                        <textarea id="pibKly4nyj" class="po_centry" style="display: block; resize: vertical;" cols="37" rows="18"></textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 </body>
 </html>
